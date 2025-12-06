@@ -1,0 +1,38 @@
+# This configuration trains with the custom reward function
+
+environment: "Pendulum-v1"
+algorithm: "SAC"
+timesteps: 200000
+checkpoint_freq: 10000
+num_trials: 3
+
+# Algorithm hyperparameters (same as baseline for fair comparison)
+hyperparameters:
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 1000
+  batch_size: 256
+  tau: 0.005
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 1
+
+# Custom reward parameters
+reward_config:
+  upright_bonus: 2.0
+  upright_threshold: 0.3
+  velocity_penalty_scale: 0.2
+  action_penalty_scale: 0.005
+  stability_bonus: 1.0
+  stability_vel_threshold: 0.5
+  action_smoothness_scale: 0.002
+  consecutive_upright_bonus_scale: 0.01
+
+# Logging settings
+log_dir: "logs/custom"
+results_dir: "results/custom"
+tensorboard: true
+
+# Evaluation settings
+eval_episodes: 10
+eval_freq: 10000

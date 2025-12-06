@@ -1,0 +1,55 @@
+# This configuration compares different algorithms with the custom reward
+
+environment: "Pendulum-v1"
+
+# Primary algorithm (from custom reward experiments)
+primary_algorithm: "SAC"
+
+# Alternative algorithm for comparison
+comparison_algorithm: "PPO"
+
+timesteps: 200000
+checkpoint_freq: 10000
+num_trials: 3
+
+# SAC hyperparameters
+sac_hyperparameters:
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 1000
+  batch_size: 256
+  tau: 0.005
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 1
+
+# PPO hyperparameters (optimized for Pendulum)
+ppo_hyperparameters:
+  learning_rate: 0.0003
+  n_steps: 2048
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.0
+
+# Custom reward parameters (same as custom config)
+reward_config:
+  upright_bonus: 2.0
+  upright_threshold: 0.3
+  velocity_penalty_scale: 0.2
+  action_penalty_scale: 0.005
+  stability_bonus: 1.0
+  stability_vel_threshold: 0.5
+  action_smoothness_scale: 0.002
+  consecutive_upright_bonus_scale: 0.01
+
+# Logging settings
+log_dir: "logs/extension"
+results_dir: "results/extension"
+tensorboard: true
+
+# Evaluation settings
+eval_episodes: 10
+eval_freq: 10000

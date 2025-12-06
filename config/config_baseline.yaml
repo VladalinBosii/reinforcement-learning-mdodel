@@ -1,0 +1,27 @@
+# This configuration trains the baseline model with default rewards
+
+environment: "Pendulum-v1"
+algorithm: "SAC"
+timesteps: 200000
+checkpoint_freq: 10000
+num_trials: 3
+
+# Algorithm hyperparameters
+hyperparameters:
+  learning_rate: 0.0003
+  buffer_size: 1000000
+  learning_starts: 1000
+  batch_size: 256
+  tau: 0.005
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 1
+
+# Logging settings
+log_dir: "logs/baseline"
+results_dir: "results/baseline"
+tensorboard: true
+
+# Evaluation settings
+eval_episodes: 10
+eval_freq: 10000
