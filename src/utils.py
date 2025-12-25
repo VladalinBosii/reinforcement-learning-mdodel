@@ -13,6 +13,7 @@ from stable_baselines3.common.monitor import Monitor
 import pandas as pd
 from stable_baselines3 import PPO, DQN, A2C, SAC
 from collections import defaultdict
+import gymnasium as gym
 
 
 def load_config(p: str) -> dict:
@@ -32,6 +33,8 @@ def moving_average(values: np.ndarray, window: int = 100) -> np.ndarray:
     Returns:
         Smoothed values array
     """
+    if len(values) < window:
+        return values
     weights = np.repeat(1.0, window) / window
     return np.convolve(values, weights, 'valid')
 
@@ -250,26 +253,166 @@ def ensure_dir(directory: str):
     """Create directory if it doesn't exist."""
     os.makedirs(directory, exist_ok=True)
 
+def convert_numpy_to_python(obj):
+    """Convert numpy types to Python native types for JSON serialization."""
+    if isinstance(obj, np.integer):
+        return int(obj)
+    elif isinstance(obj, np.floating):
+        return float(obj)
+    elif isinstance(obj, np.ndarray):
+        return obj.tolist()
+    elif isinstance(obj, dict):
+        return {k: convert_numpy_to_python(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple)):
+        return [convert_numpy_to_python(item) for item in obj]
+    return obj
 
-def get_algorithm_class(algo_name: str):
+class TaxiOneHotWrapper(gym.ObservationWrapper):
     """
-    Get algorithm class from string name.
+    Converts Discrete(500) observations into a One-Hot encoded Box(500,)
+    vector so that SB3 Neural Networks can process the categorical states.
 
-    Args:
-        algo_name: Name of the algorithm (DQN, PPO, A2C, SAC)
-
-    Returns:
-        Algorithm class
+    This is necessary because Stable Baselines 3's neural networks expect
+    continuous input spaces, not discrete state indices.
     """
 
+    def __init__(self, env):
+        super().__init__(env)
+        # Update the observation space definition to be a vector of 500 floats
+        self.observation_space = gym.spaces.Box(low=0, high=1, shape=(500,), dtype=np.float32)
+
+    def observation(self, obs):
+        # Create a zero-vector of length 500
+        one_hot = np.zeros(500, dtype=np.float32)
+        # Set the index corresponding to the current state to 1
+        one_hot[obs] = 1.0
+        return one_hot
+
+def get_algorithm(algo_name: str):
+    """
+    Get algorithm class from name.
+    """
     algorithms = {
         'PPO': PPO,
-        'DQN': DQN,
-        'A2C': A2C,
-        'SAC': SAC
+        'DQN': DQN
     }
 
     if algo_name not in algorithms:
         raise ValueError(f"Unknown algorithm: {algo_name}. Available: {list(algorithms.keys())}")
-
     return algorithms[algo_name]
+
+def get_hyperparameters(algo_name: str, config: dict) -> dict:
+    """
+    Extract algorithm-specific hyperparameters from config.
+
+    Args:
+        algo_name: Name of algorithm
+        config: Configuration dictionary
+
+    Returns:
+        Dictionary of hyperparameters for the algorithm
+    """
+    h_cfg = config.get('hyperparameters', {})
+
+    if algo_name == 'DQN':
+        return {
+            'learning_rate': h_cfg.get('learning_rate', 0.0001),
+            'gamma': h_cfg.get('gamma', 0.99),
+            'buffer_size': h_cfg.get('buffer_size', 50000),
+            'learning_starts': h_cfg.get('learning_starts', 1000),
+            'target_update_interval': h_cfg.get('target_update_interval', 1000),
+            'exploration_fraction': h_cfg.get('exploration_fraction', 0.1),
+            'exploration_initial_eps': h_cfg.get('exploration_initial_eps', 1.0),
+            'exploration_final_eps': h_cfg.get('exploration_final_eps', 0.05),
+        }
+
+    elif algo_name == 'PPO':
+        return {
+            'learning_rate': h_cfg.get('learning_rate', 0.0003),
+            'gamma': h_cfg.get('gamma', 0.99),
+            'n_steps': h_cfg.get('n_steps', 2048),
+            'batch_size': h_cfg.get('batch_size', 64),
+            'n_epochs': h_cfg.get('n_epochs', 10),
+            'ent_coef': h_cfg.get('ent_coef', 0.01),
+            'vf_coef': h_cfg.get('vf_coef', 0.5),
+            'clip_range': h_cfg.get('clip_range', 0.2),
+        }
+
+    else:
+        return h_cfg
+
+def create_training_env(env_id: str, log_dir: str, reward_config: Optional[dict] = None, use_custom_reward: bool = False):
+    """
+    Factory function for creating properly wrapped training environments.
+
+    This ensures consistent wrapping across all training scripts:
+    1. Make environment
+    2. Wrap with Monitor for logging
+    3. Optionally add CustomRewardWrapper for reward shaping
+    4. Add TaxiOneHotWrapper for observation space conversion
+    """
+    from custom_env_wrapper import CustomRewardWrapper
+
+    env = gym.make(env_id)
+    env = Monitor(env, log_dir, allow_early_resets=True)
+
+    if use_custom_reward and reward_config:
+        env = CustomRewardWrapper(env, reward_config)
+
+    env = TaxiOneHotWrapper(env)
+    return env
+
+def create_eval_env(env_id: str, log_dir: str, reward_config: Optional[dict] = None, use_custom_reward: bool = False):
+    """
+    Factory function for creating properly wrapped evaluation environments.
+    """
+    from custom_env_wrapper import CustomRewardWrapper
+
+    env = gym.make(env_id)
+    env = Monitor(env, log_dir, allow_early_resets=True)
+
+    if use_custom_reward and reward_config:
+        env = CustomRewardWrapper(env, reward_config)
+
+    env = TaxiOneHotWrapper(env)
+    return env
+
+def analyze_default_reward(env_id: str = 'Taxi-v3', episodes: int = 100) -> Dict:
+    """
+    Analyze default reward distribution of environment (for report documentation).
+    """
+    env = gym.make(env_id)
+    rewards = []
+
+    print(f"Analyzing default rewards for {env_id}...")
+    for ep in range(episodes):
+        obs, _ = env.reset()
+        done = False
+        truncated = False
+        ep_reward = 0
+        steps = 0
+
+        while not (done or truncated):
+            action = env.action_space.sample()
+            obs, reward, done, truncated, info = env.step(action)
+            ep_reward += reward
+            steps += 1
+
+        rewards.append(ep_reward)
+
+    env.close()
+
+    stats = {
+        'mean_reward': float(np.mean(rewards)),
+        'std_reward': float(np.std(rewards)),
+        'min_reward': float(np.min(rewards)),
+        'max_reward': float(np.max(rewards)),
+        'median_reward': float(np.median(rewards)),
+        'episodes_sampled': episodes
+    }
+
+    print(f"Default Reward Statistics:")
+    print(f"  Mean: {stats['mean_reward']:.2f} ± {stats['std_reward']:.2f}")
+    print(f"  Range: [{stats['min_reward']:.2f}, {stats['max_reward']:.2f}]")
+
+    return stats

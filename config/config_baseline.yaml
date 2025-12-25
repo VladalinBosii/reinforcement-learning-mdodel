@@ -1,27 +1,23 @@
-# This configuration trains the baseline model with default rewards
-
-environment: "Pendulum-v1"
-algorithm: "SAC"
-timesteps: 200000
-checkpoint_freq: 10000
+# Baseline Configuration - DQN with Taxi-v3
+environment: "Taxi-v3"
+algorithm: "DQN"
 num_trials: 3
-
-# Algorithm hyperparameters
-hyperparameters:
-  learning_rate: 0.0003
-  buffer_size: 1000000
-  learning_starts: 1000
-  batch_size: 256
-  tau: 0.005
-  gamma: 0.99
-  train_freq: 1
-  gradient_steps: 1
-
-# Logging settings
-log_dir: "logs/baseline"
-results_dir: "results/baseline"
-tensorboard: true
-
-# Evaluation settings
+timesteps: 200000
+checkpoint_freq: 5000
+eval_freq: 5000
 eval_episodes: 10
-eval_freq: 10000
+
+hyperparameters:
+  learning_rate: 0.0001
+  gamma: 0.99
+  buffer_size: 50000
+  learning_starts: 1000
+  target_update_interval: 1000
+  exploration_fraction: 0.1
+  exploration_initial_eps: 1.0
+  exploration_final_eps: 0.05
+
+log_dir: logs/baseline
+results_dir: results/baseline
+verbose: 1
+seed: 42

@@ -1,36 +1,22 @@
 """
-This script trains a SAC agent on the Pendulum-v1 environment using the default
+This script trains a DQN agent on the Taxi-v3 environment using the default
 reward function. It runs multiple trials for robustness and logs all metrics
 for analysis.
-
-Usage:
 """
-
-from stable_baselines3 import PPO, DQN, A2C, SAC
-import gymnasium as gym
-from utils import load_config, ensure_dir, compute_metrics, moving_average
-from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
-from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import DummyVecEnv
-from stable_baselines3.common.results_plotter import load_results, ts2xy
-import os
-import numpy as np
 import argparse
 import json
 from datetime import datetime
 
+import numpy as np
+from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
+from stable_baselines3.common.monitor import Monitor
+from stable_baselines3.common.results_plotter import load_results, ts2xy
 
-def get_algorithm(algo_name: str):
-    """Get algorithm class from name."""
-    algorithms = {
-        'PPO': PPO,
-        'DQN': DQN,
-        'A2C': A2C,
-        'SAC': SAC
-    }
-    if algo_name not in algorithms:
-        raise ValueError(f"Unknown algorithm: {algo_name}. Available: {list(algorithms.keys())}")
-    return algorithms[algo_name]
+from utils import (
+    load_config, ensure_dir, compute_metrics, convert_numpy_to_python,
+    get_algorithm, get_hyperparameters, create_training_env, create_eval_env
+)
+
 
 
 def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
@@ -43,11 +29,14 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
     # Load configuration
     cfg = load_config(cfg_path)
 
+    print("="*60)
     print("BASELINE TRAINING")
+    print("="*60)
     print(f"Environment: {cfg['environment']}")
     print(f"Algorithm: {cfg['algorithm']}")
     print(f"Total timesteps: {cfg['timesteps']}")
     print(f"Number of trials: {cfg['num_trials']}")
+    print("="*60)
 
     # Create directories
     log_base = cfg.get('log_dir', 'logs/baseline')
@@ -70,16 +59,22 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         ensure_dir(trial_log_dir)
         ensure_dir(trial_checkpoint_dir)
 
-        # Create environment with monitoring
-        env = gym.make(cfg['environment'])
-        env = Monitor(env, trial_log_dir, allow_early_resets=True)
+        # Create environments
+        env = create_training_env(
+            cfg['environment'],
+            trial_log_dir,
+            reward_config=None,
+            use_custom_reward=False
+        )
 
-        # Create evaluation environment
-        eval_env = gym.make(cfg['environment'])
-        eval_env = Monitor(eval_env, f"{trial_log_dir}/eval", allow_early_resets=True)
-
-        # Get hyperparameters
-        hyperparams = cfg.get('hyperparameters', {})
+        eval_env = create_eval_env(
+            cfg['environment'],
+            f"{trial_log_dir}/eval",
+            reward_config=None,
+            use_custom_reward=False
+        )
+        # Get algorithm-specific hyperparameters
+        hyperparams = get_hyperparameters(cfg['algorithm'], cfg)
 
         # Create model
         model = AlgoClass(
@@ -87,12 +82,13 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
             env,
             verbose=1,
             tensorboard_log=trial_log_dir,
+            seed=cfg.get('seed', 42)+trial,
             **hyperparams
         )
 
         # Create callbacks
         checkpoint_callback = CheckpointCallback(
-            save_freq=cfg["checkpoint_freq"],
+            save_freq=cfg.get("checkpoint_freq", 5000),
             save_path=trial_checkpoint_dir,
             name_prefix=f"{cfg['algorithm']}_baseline"
         )
@@ -101,7 +97,7 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
             eval_env,
             best_model_save_path=f"{trial_log_dir}/best_model",
             log_path=f"{trial_log_dir}/eval_results",
-            eval_freq=cfg.get('eval_freq', 10000),
+            eval_freq=cfg.get('eval_freq', 5000),
             n_eval_episodes=cfg.get('eval_episodes', 10),
             deterministic=True,
             render=False
@@ -142,7 +138,9 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         eval_env.close()
 
     # Aggregate results across trials
+    print("\n" + "="*60)
     print("AGGREGATE RESULTS (Baseline)")
+    print("="*60)
 
     if all_trial_metrics:
         # Compute aggregate statistics
@@ -176,11 +174,13 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         # Save aggregate results
         results_file = f"{results_base}/baseline_results.json"
         with open(results_file, 'w') as f:
-            json.dump(aggregate_results, f, indent=2)
+            json.dump(convert_numpy_to_python(aggregate_results), f, indent=2)
         print(f"\nResults saved to {results_file}")
+        print("\nBaseline training complete!")
+        return aggregate_results
 
-    print("\nBaseline training complete!")
-    return aggregate_results if all_trial_metrics else None
+    print("No successful trials!")
+    return None
 
 
 if __name__ == '__main__':

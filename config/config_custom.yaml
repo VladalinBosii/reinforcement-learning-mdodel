@@ -1,38 +1,27 @@
-# This configuration trains with the custom reward function
-
-environment: "Pendulum-v1"
-algorithm: "SAC"
-timesteps: 200000
-checkpoint_freq: 10000
+environment: "Taxi-v3"
+algorithm: "DQN"
 num_trials: 3
-
-# Algorithm hyperparameters (same as baseline for fair comparison)
-hyperparameters:
-  learning_rate: 0.0003
-  buffer_size: 1000000
-  learning_starts: 1000
-  batch_size: 256
-  tau: 0.005
-  gamma: 0.99
-  train_freq: 1
-  gradient_steps: 1
-
-# Custom reward parameters
-reward_config:
-  upright_bonus: 2.0
-  upright_threshold: 0.3
-  velocity_penalty_scale: 0.2
-  action_penalty_scale: 0.005
-  stability_bonus: 1.0
-  stability_vel_threshold: 0.5
-  action_smoothness_scale: 0.002
-  consecutive_upright_bonus_scale: 0.01
-
-# Logging settings
-log_dir: "logs/custom"
-results_dir: "results/custom"
-tensorboard: true
-
-# Evaluation settings
+timesteps: 200000
+checkpoint_freq: 5000
+eval_freq: 5000
 eval_episodes: 10
-eval_freq: 10000
+
+hyperparameters:
+  learning_rate: 0.0001
+  gamma: 0.99
+  buffer_size: 50000
+  learning_starts: 1000
+  target_update_interval: 1000
+  exploration_fraction: 0.1
+  exploration_initial_eps: 1.0
+  exploration_final_eps: 0.05
+
+reward_config:
+  proximity_weight: 1.2
+  bonus_pickup: 15.0
+  bonus_dropoff: 20.0
+
+log_dir: logs/custom_reward
+results_dir: results/custom_reward
+verbose: 1
+seed: 42
