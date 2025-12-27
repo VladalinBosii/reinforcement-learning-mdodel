@@ -1,27 +1,40 @@
-environment: "Taxi-v3"
+# Custom Reward Configuration - DQN with Blackjack-v1
+
+environment: "Blackjack-v1"
+
 algorithm: "DQN"
+
 num_trials: 3
-timesteps: 200000
+
+timesteps: 100000
+
 checkpoint_freq: 5000
+
 eval_freq: 5000
+
 eval_episodes: 10
+
+# Custom reward shaping parameters
+reward_config:
+  bonus_21: 0.5              # Bonus for reaching exactly 21
+  bonus_safe: 0.2            # Bonus for safe hands (17-20)
+  penalty_bust: -0.5         # Extra penalty for busting
+  bonus_high_risk: 0.3       # Bonus for risky moves that work
 
 hyperparameters:
   learning_rate: 0.0001
   gamma: 0.99
   buffer_size: 50000
-  learning_starts: 1000
-  target_update_interval: 1000
-  exploration_fraction: 0.1
+  learning_starts: 500
+  target_update_interval: 500
+  exploration_fraction: 0.2
   exploration_initial_eps: 1.0
   exploration_final_eps: 0.05
 
-reward_config:
-  proximity_weight: 1.2
-  bonus_pickup: 15.0
-  bonus_dropoff: 20.0
-
 log_dir: logs/custom_reward
+
 results_dir: results/custom_reward
+
 verbose: 1
+
 seed: 42

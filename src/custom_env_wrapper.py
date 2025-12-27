@@ -1,87 +1,87 @@
 """
-Custom reward wrapper for Taxi-v3 environment.
-Implements correct state decoding and reward shaping.
+Custom reward wrapper for Blackjack-v1 environment.
+Implements reward shaping to incentivize specific behaviors.
 """
 
 import gymnasium as gym
 import numpy as np
 
-# Reward constants for Taxi-v3
-# These are the actual rewards from the environment
-TAXI_STEP_REWARD = -1  # Default step penalty
-TAXI_DROPOFF_SUCCESS = 20  # Successful passenger dropoff
-TAXI_ILLEGAL_PICKUP = -10  # Attempting pickup where no passenger
-TAXI_ILLEGAL_DROPOFF = -10  # Attempting dropoff at wrong location
 
 class CustomRewardWrapper(gym.Wrapper):
     """
-    Wraps Taxi-v3 environment with custom reward shaping.
-    Correctly decodes the discrete state into (row, col, pass_loc, dest_idx).
+    Wraps Blackjack-v1 environment with custom reward shaping.
+
+    Default Blackjack rewards: {-1: loss, 0: draw, +1: win}
+
+    Custom rewards encourage:
+    - Getting to 21 without busting (bonus_21)
+    - Safe play (not exceeding 17+ without good reason)
+    - Risky plays when justified (high dealer card)
     """
 
     def __init__(self, env, reward_config: dict = None):
         super().__init__(env)
         self.reward_config = reward_config or {}
-        self.bonus_pickup = self.reward_config.get('bonus_pickup', 10.0)
-        self.bonus_dropoff = self.reward_config.get('bonus_dropoff', 20.0)
-        self.proximity_weight = self.reward_config.get('proximity_weight', 1.5)
-        self.prev_distance = None
-        self.prev_pass_loc = None
 
-        self.locations = [(0, 0), (0, 4), (4, 0), (4, 3)]
+        # Reward bonuses
+        self.bonus_21 = self.reward_config.get('bonus_21', 0.5)  # Bonus for reaching 21
+        self.bonus_safe = self.reward_config.get('bonus_safe', 0.2)  # Bonus for safe hands (17+)
+        self.penalty_bust = self.reward_config.get('penalty_bust', -0.5)  # Extra penalty for busting
+        self.bonus_high_risk = self.reward_config.get('bonus_high_risk', 0.3)  # Bonus for risky but correct moves
 
-    def _decode_state(self, state):
-        """
-        Correctly decodes the Taxi-v3 integer state (0-499).
-        """
-        dest_idx = state % 4
-        state //= 4
-        pass_loc = state % 5
-        state //= 5
-        taxi_col = state % 5
-        taxi_row = state // 5
-        return taxi_row, taxi_col, pass_loc, dest_idx
-
-    def _get_distance_to_target(self, taxi_row, taxi_col, pass_loc, dest_idx):
-        """Calculates Manhattan distance to current objective."""
-        if pass_loc < 4:
-            target_row, target_col = self.locations[pass_loc]
-        else:
-            target_row, target_col = self.locations[dest_idx]
-
-        return abs(taxi_row - target_row) + abs(taxi_col - target_col)
+        # Store previous state for detecting busts
+        self.prev_player_sum = None
+        self.prev_usable_ace = None
+        self.episode_busted = False
 
     def reset(self, **kwargs):
+        """Reset environment and state tracking."""
         obs, info = self.env.reset(**kwargs)
-        r, c, p, d = self._decode_state(obs)
-        self.prev_distance = self._get_distance_to_target(r, c, p, d)
+        player_sum, dealer_card, usable_ace = obs
+        self.prev_player_sum = player_sum
+        self.prev_usable_ace = usable_ace
+        self.episode_busted = False
         return obs, info
 
     def step(self, action):
+        """
+        Step the environment and compute shaped reward.
+
+        Args:
+            action: 0 = stand, 1 = hit
+
+        Returns:
+            obs, shaped_reward, terminated, truncated, info
+        """
         obs, reward, terminated, truncated, info = self.env.step(action)
 
-        # 1. Start with the default environment reward
-        custom_reward = reward
+        player_sum, dealer_card, usable_ace = obs
 
-        # 2. Add Potential-Based Shaping
-        r, c, p, d = self._decode_state(obs)
-        curr_distance = self._get_distance_to_target(r, c, p, d)
+        # Start with the default environment reward
+        shaped_reward = float(reward)
 
-        if self.prev_distance is not None:
-            # Reward for reducing distance (moving closer)
-            # Penalize for increasing distance (moving away)
-            dist_change = self.prev_distance - curr_distance
-            custom_reward += dist_change * self.proximity_weight
+        # Detect bust (player sum goes down while hitting, or > 21)
+        # In Blackjack, if you bust, the episode terminates immediately
+        if terminated and reward == -1 and action == 1:  # Hit action led to loss
+            # This is likely a bust
+            shaped_reward += self.penalty_bust
+            self.episode_busted = True
 
-        self.prev_distance = curr_distance
+        # Reward for reaching exactly 21 without busting
+        if player_sum == 21 and not self.episode_busted:
+            shaped_reward += self.bonus_21
 
-        if action == 4:  # Pickup action
-            if self.prev_pass_loc is not None and self.prev_pass_loc < 4 and p == 4:
-                custom_reward += self.bonus_pickup
-        if action == 5:  # Dropoff action
-            if reward == TAXI_DROPOFF_SUCCESS:
-                custom_reward += self.bonus_dropoff
+        # Reward for safe play: reaching 17+ (natural stopping point)
+        if 17 <= player_sum <= 20 and action == 0:  # Standing with 17-20
+            shaped_reward += self.bonus_safe
 
-        self.prev_pass_loc = p
+        # Bonus for risky plays that paid off (hit on high hand when dealer has weak card)
+        if action == 1 and player_sum >= 17:  # Took risk by hitting on 17+
+            if reward == 1:  # And won!
+                shaped_reward += self.bonus_high_risk
 
-        return obs, custom_reward, terminated, truncated, info
+        # Update previous state
+        self.prev_player_sum = player_sum
+        self.prev_usable_ace = usable_ace
+
+        return obs, shaped_reward, terminated, truncated, info

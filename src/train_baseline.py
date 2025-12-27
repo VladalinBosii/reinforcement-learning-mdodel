@@ -1,8 +1,9 @@
 """
-This script trains a DQN agent on the Taxi-v3 environment using the default
+This script trains a DQN agent on the Blackjack-v1 environment using the default
 reward function. It runs multiple trials for robustness and logs all metrics
 for analysis.
 """
+
 import argparse
 import json
 from datetime import datetime
@@ -16,7 +17,6 @@ from utils import (
     load_config, ensure_dir, compute_metrics, convert_numpy_to_python,
     get_algorithm, get_hyperparameters, create_training_env, create_eval_env
 )
-
 
 
 def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
@@ -73,6 +73,7 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
             reward_config=None,
             use_custom_reward=False
         )
+
         # Get algorithm-specific hyperparameters
         hyperparams = get_hyperparameters(cfg['algorithm'], cfg)
 
@@ -82,7 +83,7 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
             env,
             verbose=1,
             tensorboard_log=trial_log_dir,
-            seed=cfg.get('seed', 42)+trial,
+            seed=cfg.get('seed', 42) + trial,
             **hyperparams
         )
 
@@ -119,17 +120,16 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         # Load training results and compute metrics
         try:
             x, y = ts2xy(load_results(trial_log_dir), 'timesteps')
-
             metrics = compute_metrics(y)
             metrics['trial'] = trial
             metrics['final_timestep'] = x[-1] if len(x) > 0 else 0
             all_trial_metrics.append(metrics)
 
             print(f"\nTrial {trial} Results:")
-            print(f"  Mean Reward: {metrics['mean_reward']:.2f} ± {metrics['std_reward']:.2f}")
-            print(f"  Final 100 Mean: {metrics['final_100_mean']:.2f} ± {metrics['final_100_std']:.2f}")
-            print(f"  Max Reward: {metrics['max_reward']:.2f}")
-            print(f"  Convergence Episode: {metrics['convergence_episode']}")
+            print(f" Mean Reward: {metrics['mean_reward']:.2f} ± {metrics['std_reward']:.2f}")
+            print(f" Final 100 Mean: {metrics['final_100_mean']:.2f} ± {metrics['final_100_std']:.2f}")
+            print(f" Max Reward: {metrics['max_reward']:.2f}")
+            print(f" Convergence Episode: {metrics['convergence_episode']}")
         except Exception as e:
             print(f"Warning: Could not compute metrics for trial {trial}: {e}")
 
@@ -175,12 +175,13 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         results_file = f"{results_base}/baseline_results.json"
         with open(results_file, 'w') as f:
             json.dump(convert_numpy_to_python(aggregate_results), f, indent=2)
+
         print(f"\nResults saved to {results_file}")
         print("\nBaseline training complete!")
         return aggregate_results
-
-    print("No successful trials!")
-    return None
+    else:
+        print("No successful trials!")
+        return None
 
 
 if __name__ == '__main__':

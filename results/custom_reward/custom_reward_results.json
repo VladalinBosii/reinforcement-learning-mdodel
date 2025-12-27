@@ -1,0 +1,58 @@
+{
+  "experiment": "custom_reward",
+  "environment": "Blackjack-v1",
+  "algorithm": "DQN",
+  "timesteps": 100000,
+  "num_trials": 3,
+  "reward_config": {
+    "bonus_21": 0.5,
+    "bonus_safe": 0.2,
+    "penalty_bust": -0.5,
+    "bonus_high_risk": 0.3
+  },
+  "mean_reward_across_trials": -0.11028118421101883,
+  "std_reward_across_trials": 0.0031720367416993413,
+  "final_100_mean_across_trials": -0.043333333333333335,
+  "final_100_std_across_trials": 0.0047140452079103175,
+  "convergence_episode_mean": 2.3333333333333335,
+  "convergence_episode_std": 3.2998316455372216,
+  "individual_trials": [
+    {
+      "mean_reward": -0.10794438780786904,
+      "std_reward": 0.9546655385740288,
+      "max_reward": 1.0,
+      "min_reward": -1.0,
+      "median_reward": -1.0,
+      "final_100_mean": -0.05,
+      "final_100_std": 0.9630680142129113,
+      "convergence_episode": 0,
+      "trial": 1,
+      "final_timestep": 100311
+    },
+    {
+      "mean_reward": -0.11476579449322209,
+      "std_reward": 0.9548814582943518,
+      "max_reward": 1.0,
+      "min_reward": -1.0,
+      "median_reward": -1.0,
+      "final_100_mean": -0.04,
+      "final_100_std": 0.9687104830649866,
+      "convergence_episode": 0,
+      "trial": 2,
+      "final_timestep": 100283
+    },
+    {
+      "mean_reward": -0.10813337033196536,
+      "std_reward": 0.9547867682725043,
+      "max_reward": 1.0,
+      "min_reward": -1.0,
+      "median_reward": -1.0,
+      "final_100_mean": -0.04,
+      "final_100_std": 0.9156418513807676,
+      "convergence_episode": 7,
+      "trial": 3,
+      "final_timestep": 100288
+    }
+  ],
+  "timestamp": "2025-12-27T01:37:19.109671"
+}

@@ -1,7 +1,7 @@
 """
-This script trains a DQN agent on Taxi-v3 with custom reward shaping.
-It runs multiple trials and compares against baseline reward.
-
+This script trains a DQN agent on the Blackjack-v1 environment using custom
+reward shaping. It runs multiple trials for robustness and logs all metrics
+for analysis.
 """
 
 import argparse
@@ -10,6 +10,7 @@ from datetime import datetime
 
 import numpy as np
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
+from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.results_plotter import load_results, ts2xy
 
 from utils import (
@@ -18,11 +19,9 @@ from utils import (
 )
 
 
-
-
 def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
     """
-    Train model on Taxi-v3 with custom reward shaping.
+    Train model with custom reward shaping on the environment.
 
     Args:
         cfg_path: Path to configuration file
@@ -30,14 +29,15 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
     # Load configuration
     cfg = load_config(cfg_path)
 
-    print("=" * 60)
+    print("="*60)
     print("CUSTOM REWARD TRAINING")
-    print("=" * 60)
+    print("="*60)
     print(f"Environment: {cfg['environment']}")
     print(f"Algorithm: {cfg['algorithm']}")
     print(f"Total timesteps: {cfg['timesteps']}")
     print(f"Number of trials: {cfg['num_trials']}")
-    print("=" * 60)
+    print(f"Reward Config: {cfg.get('reward_config', {})}")
+    print("="*60)
 
     # Create directories
     log_base = cfg.get('log_dir', 'logs/custom_reward')
@@ -60,19 +60,23 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
         ensure_dir(trial_log_dir)
         ensure_dir(trial_checkpoint_dir)
 
+        # Create environments with custom reward wrapper
+        reward_config = cfg.get('reward_config', {})
+
         env = create_training_env(
             cfg['environment'],
             trial_log_dir,
-            reward_config=cfg.get('reward_config', {}),
+            reward_config=reward_config,
             use_custom_reward=True
         )
 
         eval_env = create_eval_env(
             cfg['environment'],
             f"{trial_log_dir}/eval",
-            reward_config=cfg.get('reward_config', {}),
+            reward_config=reward_config,
             use_custom_reward=True
         )
+
         # Get algorithm-specific hyperparameters
         hyperparams = get_hyperparameters(cfg['algorithm'], cfg)
 
@@ -104,7 +108,7 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
         )
 
         # Train the model
-        print(f"Training for {cfg['timesteps']} timesteps with custom reward...")
+        print(f"Training for {cfg['timesteps']} timesteps...")
         model.learn(
             total_timesteps=cfg["timesteps"],
             callback=[checkpoint_callback, eval_callback],
@@ -119,17 +123,16 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
         # Load training results and compute metrics
         try:
             x, y = ts2xy(load_results(trial_log_dir), 'timesteps')
-
             metrics = compute_metrics(y)
             metrics['trial'] = trial
             metrics['final_timestep'] = x[-1] if len(x) > 0 else 0
             all_trial_metrics.append(metrics)
 
             print(f"\nTrial {trial} Results:")
-            print(f"  Mean Reward: {metrics['mean_reward']:.2f} ± {metrics['std_reward']:.2f}")
-            print(f"  Final 100 Mean: {metrics['final_100_mean']:.2f} ± {metrics['final_100_std']:.2f}")
-            print(f"  Max Reward: {metrics['max_reward']:.2f}")
-            print(f"  Convergence Episode: {metrics['convergence_episode']}")
+            print(f" Mean Reward: {metrics['mean_reward']:.2f} ± {metrics['std_reward']:.2f}")
+            print(f" Final 100 Mean: {metrics['final_100_mean']:.2f} ± {metrics['final_100_std']:.2f}")
+            print(f" Max Reward: {metrics['max_reward']:.2f}")
+            print(f" Convergence Episode: {metrics['convergence_episode']}")
         except Exception as e:
             print(f"Warning: Could not compute metrics for trial {trial}: {e}")
 
@@ -138,9 +141,9 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
         eval_env.close()
 
     # Aggregate results across trials
-    print("\n" + "=" * 60)
+    print("\n" + "="*60)
     print("AGGREGATE RESULTS (Custom Reward)")
-    print("=" * 60)
+    print("="*60)
 
     if all_trial_metrics:
         # Compute aggregate statistics
@@ -148,21 +151,13 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
         final_means = [m['final_100_mean'] for m in all_trial_metrics]
         convergence_eps = [m['convergence_episode'] for m in all_trial_metrics]
 
-        shaping_cfg = cfg.get('reward_shaping', {})
-
-        reward_cfg = cfg.get('reward_config', {})
         aggregate_results = {
             'experiment': 'custom_reward',
             'environment': cfg['environment'],
             'algorithm': cfg['algorithm'],
-            'reward_type': 'custom_shaped',
             'timesteps': cfg['timesteps'],
             'num_trials': cfg['num_trials'],
-            'reward_config': {
-                'bonus_pickup': reward_cfg.get('bonus_pickup', 10.0),
-                'bonus_dropoff': reward_cfg.get('bonus_dropoff', 20.0),
-                'proximity_weight': reward_cfg.get('proximity_weight', 1.0),
-            },
+            'reward_config': cfg.get('reward_config', {}),
             'mean_reward_across_trials': float(np.mean(mean_rewards)),
             'std_reward_across_trials': float(np.std(mean_rewards)),
             'final_100_mean_across_trials': float(np.mean(final_means)),
@@ -182,20 +177,19 @@ def train_custom_reward(cfg_path: str = "config/config_custom.yaml"):
 
         # Save aggregate results
         results_file = f"{results_base}/custom_reward_results.json"
-
         with open(results_file, 'w') as f:
             json.dump(convert_numpy_to_python(aggregate_results), f, indent=2)
-        print(f"\nResults saved to {results_file}")
 
+        print(f"\nResults saved to {results_file}")
         print("\nCustom reward training complete!")
         return aggregate_results
-
-    print("No successful trials!")
-    return None
+    else:
+        print("No successful trials!")
+        return None
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Train custom reward model')
+    parser = argparse.ArgumentParser(description='Train model with custom reward')
     parser.add_argument('--config', type=str, default='config/config_custom.yaml',
                         help='Path to configuration file')
     args = parser.parse_args()

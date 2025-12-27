@@ -1,8 +1,7 @@
-# Baseline Configuration - DQN with Taxi-v3
-environment: "Taxi-v3"
+environment: "Blackjack-v1"
 algorithm: "DQN"
 num_trials: 3
-timesteps: 200000
+timesteps: 100000
 checkpoint_freq: 5000
 eval_freq: 5000
 eval_episodes: 10
@@ -11,9 +10,9 @@ hyperparameters:
   learning_rate: 0.0001
   gamma: 0.99
   buffer_size: 50000
-  learning_starts: 1000
-  target_update_interval: 1000
-  exploration_fraction: 0.1
+  learning_starts: 500
+  target_update_interval: 500
+  exploration_fraction: 0.2
   exploration_initial_eps: 1.0
   exploration_final_eps: 0.05
 
