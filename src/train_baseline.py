@@ -10,7 +10,6 @@ from datetime import datetime
 
 import numpy as np
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
-from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.results_plotter import load_results, ts2xy
 
 from utils import (
@@ -45,7 +44,7 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
     ensure_dir(results_base)
 
     # Get algorithm class
-    AlgoClass = get_algorithm(cfg['algorithm'])
+    algo_class = get_algorithm(cfg['algorithm'])
 
     # Store results from all trials
     all_trial_metrics = []
@@ -78,7 +77,7 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         hyperparams = get_hyperparameters(cfg['algorithm'], cfg)
 
         # Create model
-        model = AlgoClass(
+        model = algo_class(
             "MlpPolicy",
             env,
             verbose=1,
@@ -133,7 +132,6 @@ def train_baseline(cfg_path: str = "config/config_baseline.yaml"):
         except Exception as e:
             print(f"Warning: Could not compute metrics for trial {trial}: {e}")
 
-        # Clean up
         env.close()
         eval_env.close()
 

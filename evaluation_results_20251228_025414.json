@@ -1,0 +1,43 @@
+{
+  "timestamp": "2025-12-28T02:54:14.732456",
+  "evaluation_type": "GAME_OUTCOME_COMPARISON",
+  "num_eval_episodes": 1000,
+  "results": {
+    "baseline": {
+      "wins": 387,
+      "losses": 508,
+      "draws": 105,
+      "win_rate": 38.7,
+      "loss_rate": 50.8,
+      "draw_rate": 10.5,
+      "mean_reward": -0.121,
+      "std_reward": 0.9382744800963095,
+      "mean_episode_length": 1.631,
+      "std_episode_length": 0.7815618977406715
+    },
+    "custom_reward": {
+      "wins": 409,
+      "losses": 507,
+      "draws": 84,
+      "win_rate": 40.9,
+      "loss_rate": 50.7,
+      "draw_rate": 8.4,
+      "mean_reward": -0.098,
+      "std_reward": 0.9520483181015552,
+      "mean_episode_length": 1.495,
+      "std_episode_length": 0.7042549254353851
+    },
+    "extension": {
+      "wins": 429,
+      "losses": 500,
+      "draws": 71,
+      "win_rate": 42.9,
+      "loss_rate": 50.0,
+      "draw_rate": 7.1,
+      "mean_reward": -0.071,
+      "std_reward": 0.9612278606033016,
+      "mean_episode_length": 1.529,
+      "std_episode_length": 0.6893177786768596
+    }
+  }
+}

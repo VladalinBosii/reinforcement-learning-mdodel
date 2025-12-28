@@ -4,57 +4,49 @@
   "algorithm": "PPO",
   "timesteps": 100000,
   "num_trials": 3,
-  "policy_kwargs": {
-    "net_arch": [
-      64,
-      64
-    ],
-    "activation_fn": "relu",
-    "normalize_images": true
-  },
-  "mean_reward_across_trials": -0.0915464850577119,
-  "std_reward_across_trials": 0.002138747173964808,
-  "final_100_mean_across_trials": -0.043333333333333335,
-  "final_100_std_across_trials": 0.12256517540566825,
+  "mean_reward_across_trials": -0.095156954596446,
+  "std_reward_across_trials": 0.0032877962348019096,
+  "final_100_mean_across_trials": -0.03333333333333333,
+  "final_100_std_across_trials": 0.10873004286866729,
   "convergence_episode_mean": 2.0,
   "convergence_episode_std": 1.4142135623730951,
   "individual_trials": [
     {
-      "mean_reward": -0.09434069526164691,
-      "std_reward": 0.9554602117645804,
+      "mean_reward": -0.09119698720417684,
+      "std_reward": 0.9572090121241743,
       "max_reward": 1.0,
       "min_reward": -1.0,
       "median_reward": -1.0,
-      "final_100_mean": -0.13,
-      "final_100_std": 0.9450396817065407,
+      "final_100_mean": 0.0,
+      "final_100_std": 0.9486832980505138,
       "convergence_episode": 1,
       "trial": 1,
-      "final_timestep": 100633
+      "final_timestep": 100632
     },
     {
-      "mean_reward": -0.08914655832983938,
-      "std_reward": 0.9553805882952128,
+      "mean_reward": -0.09924724628230391,
+      "std_reward": 0.9560163903154223,
       "max_reward": 1.0,
       "min_reward": -1.0,
       "median_reward": -1.0,
-      "final_100_mean": 0.13,
-      "final_100_std": 0.9450396817065407,
+      "final_100_mean": 0.08,
+      "final_100_std": 0.966229786334493,
       "convergence_episode": 1,
       "trial": 2,
-      "final_timestep": 100645
+      "final_timestep": 100635
     },
     {
-      "mean_reward": -0.09115220158164944,
-      "std_reward": 0.9564650551561891,
+      "mean_reward": -0.09502663030285723,
+      "std_reward": 0.9559321715842485,
       "max_reward": 1.0,
       "min_reward": -1.0,
       "median_reward": -1.0,
-      "final_100_mean": -0.13,
-      "final_100_std": 0.9450396817065407,
+      "final_100_mean": -0.18,
+      "final_100_std": 0.9421252570651102,
       "convergence_episode": 4,
       "trial": 3,
-      "final_timestep": 100634
+      "final_timestep": 100632
     }
   ],
-  "timestamp": "2025-12-27T01:06:10.830979"
+  "timestamp": "2025-12-27T11:33:35.950706"
 }

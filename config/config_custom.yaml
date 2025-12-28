@@ -1,25 +1,16 @@
-# Custom Reward Configuration - DQN with Blackjack-v1
-
 environment: "Blackjack-v1"
-
 algorithm: "DQN"
-
 num_trials: 3
-
 timesteps: 100000
-
 checkpoint_freq: 5000
-
 eval_freq: 5000
-
 eval_episodes: 10
 
-# Custom reward shaping parameters
 reward_config:
-  bonus_21: 0.5              # Bonus for reaching exactly 21
-  bonus_safe: 0.2            # Bonus for safe hands (17-20)
-  penalty_bust: -0.5         # Extra penalty for busting
-  bonus_high_risk: 0.3       # Bonus for risky moves that work
+  bonus_21: 0.5
+  bonus_safe: 0.2
+  penalty_bust: -0.5
+  bonus_high_risk: 0.3
 
 hyperparameters:
   learning_rate: 0.0001
@@ -32,9 +23,6 @@ hyperparameters:
   exploration_final_eps: 0.05
 
 log_dir: logs/custom_reward
-
 results_dir: results/custom_reward
-
 verbose: 1
-
 seed: 42

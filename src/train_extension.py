@@ -1,7 +1,7 @@
 """
 This script trains a PPO agent on the Blackjack-v1 environment.
-PPO is more sample-efficient than DQN for simple environments like Blackjack.
-It runs multiple trials for robustness and logs all metrics for analysis.
+PPO is compared against DQN baseline to evaluate algorithmic differences.
+Uses default network architecture identical to baseline.
 """
 
 import argparse
@@ -10,9 +10,7 @@ from datetime import datetime
 
 import numpy as np
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
-from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.results_plotter import load_results, ts2xy
-from torch import nn as torch_nn
 
 from utils import (
     load_config, ensure_dir, compute_metrics, convert_numpy_to_python,
@@ -20,40 +18,9 @@ from utils import (
 )
 
 
-def get_policy_kwargs(config: dict):
-    """
-    Extract and build policy kwargs from config.
-    """
-    if 'policy_kwargs' not in config:
-        return {}
-
-    policy_cfg = config['policy_kwargs']
-    policy_kwargs = {}
-
-    # Copy network architecture
-    if 'net_arch' in policy_cfg:
-        policy_kwargs['net_arch'] = policy_cfg['net_arch']
-
-    # Convert activation function string to torch activation
-    if 'activation_fn' in policy_cfg:
-        activation_name = policy_cfg['activation_fn'].lower()
-        activation_map = {
-            'relu': torch_nn.ReLU,
-            'tanh': torch_nn.Tanh,
-            'elu': torch_nn.ELU,
-        }
-        policy_kwargs['activation_fn'] = activation_map.get(activation_name, torch_nn.ReLU)
-
-    # Copy other kwargs
-    if 'normalize_images' in policy_cfg:
-        policy_kwargs['normalize_images'] = policy_cfg['normalize_images']
-
-    return policy_kwargs
-
-
 def train_extension(cfg_path: str = "config/config_extension.yaml"):
     """
-    Train model with PPO algorithm on the environment.
+    Train PPO model on the environment for algorithm comparison with DQN baseline.
 
     Args:
         cfg_path: Path to configuration file
@@ -68,14 +35,6 @@ def train_extension(cfg_path: str = "config/config_extension.yaml"):
     print(f"Algorithm: {cfg['algorithm']}")
     print(f"Total timesteps: {cfg['timesteps']}")
     print(f"Number of trials: {cfg['num_trials']}")
-
-    # Print architecture
-    policy_cfg = cfg.get('policy_kwargs', {})
-    if 'net_arch' in policy_cfg:
-        print(f"Network Architecture: {policy_cfg['net_arch']}")
-    if 'activation_fn' in policy_cfg:
-        print(f"Activation Function: {policy_cfg['activation_fn']}")
-
     print("="*60)
 
     # Create directories
@@ -85,7 +44,7 @@ def train_extension(cfg_path: str = "config/config_extension.yaml"):
     ensure_dir(results_base)
 
     # Get algorithm class
-    AlgoClass = get_algorithm(cfg['algorithm'])
+    algo_class = get_algorithm(cfg['algorithm'])
 
     # Store results from all trials
     all_trial_metrics = []
@@ -117,17 +76,13 @@ def train_extension(cfg_path: str = "config/config_extension.yaml"):
         # Get algorithm-specific hyperparameters
         hyperparams = get_hyperparameters(cfg['algorithm'], cfg)
 
-        # Get policy kwargs
-        policy_kwargs = get_policy_kwargs(cfg)
-
         # Create model
-        model = AlgoClass(
+        model = algo_class(
             "MlpPolicy",
             env,
             verbose=1,
             tensorboard_log=trial_log_dir,
             seed=cfg.get('seed', 42) + trial,
-            policy_kwargs=policy_kwargs,
             **hyperparams
         )
 
@@ -198,7 +153,6 @@ def train_extension(cfg_path: str = "config/config_extension.yaml"):
             'algorithm': cfg['algorithm'],
             'timesteps': cfg['timesteps'],
             'num_trials': cfg['num_trials'],
-            'policy_kwargs': cfg.get('policy_kwargs', {}),
             'mean_reward_across_trials': float(np.mean(mean_rewards)),
             'std_reward_across_trials': float(np.std(mean_rewards)),
             'final_100_mean_across_trials': float(np.mean(final_means)),
@@ -230,7 +184,7 @@ def train_extension(cfg_path: str = "config/config_extension.yaml"):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Train extension model')
+    parser = argparse.ArgumentParser(description='Train extension model with PPO')
     parser.add_argument('--config', type=str, default='config/config_extension.yaml',
                         help='Path to configuration file')
     args = parser.parse_args()

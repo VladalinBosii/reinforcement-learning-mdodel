@@ -24,10 +24,10 @@ class CustomRewardWrapper(gym.Wrapper):
         self.reward_config = reward_config or {}
 
         # Reward bonuses
-        self.bonus_21 = self.reward_config.get('bonus_21', 0.5)  # Bonus for reaching 21
-        self.bonus_safe = self.reward_config.get('bonus_safe', 0.2)  # Bonus for safe hands (17+)
-        self.penalty_bust = self.reward_config.get('penalty_bust', -0.5)  # Extra penalty for busting
-        self.bonus_high_risk = self.reward_config.get('bonus_high_risk', 0.3)  # Bonus for risky but correct moves
+        self.bonus_21 = self.reward_config.get('bonus_21', 0.5)
+        self.bonus_safe = self.reward_config.get('bonus_safe', 0.2)
+        self.penalty_bust = self.reward_config.get('penalty_bust', -0.5)
+        self.bonus_high_risk = self.reward_config.get('bonus_high_risk', 0.3)
 
         # Store previous state for detecting busts
         self.prev_player_sum = None
@@ -44,24 +44,11 @@ class CustomRewardWrapper(gym.Wrapper):
         return obs, info
 
     def step(self, action):
-        """
-        Step the environment and compute shaped reward.
 
-        Args:
-            action: 0 = stand, 1 = hit
-
-        Returns:
-            obs, shaped_reward, terminated, truncated, info
-        """
         obs, reward, terminated, truncated, info = self.env.step(action)
-
         player_sum, dealer_card, usable_ace = obs
-
-        # Start with the default environment reward
         shaped_reward = float(reward)
 
-        # Detect bust (player sum goes down while hitting, or > 21)
-        # In Blackjack, if you bust, the episode terminates immediately
         if terminated and reward == -1 and action == 1:  # Hit action led to loss
             # This is likely a bust
             shaped_reward += self.penalty_bust
@@ -72,12 +59,12 @@ class CustomRewardWrapper(gym.Wrapper):
             shaped_reward += self.bonus_21
 
         # Reward for safe play: reaching 17+ (natural stopping point)
-        if 17 <= player_sum <= 20 and action == 0:  # Standing with 17-20
+        if 17 <= player_sum <= 20 and action == 0:
             shaped_reward += self.bonus_safe
 
         # Bonus for risky plays that paid off (hit on high hand when dealer has weak card)
-        if action == 1 and player_sum >= 17:  # Took risk by hitting on 17+
-            if reward == 1:  # And won!
+        if action == 1 and player_sum >= 17:
+            if reward == 1:
                 shaped_reward += self.bonus_high_risk
 
         # Update previous state

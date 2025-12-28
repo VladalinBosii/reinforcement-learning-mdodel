@@ -1,7 +1,6 @@
 """
 Utility functions for the RL project.
 Includes configuration loading, plotting, and analysis helpers.
-Supports Blackjack-v1 environment.
 """
 
 import yaml
@@ -13,7 +12,7 @@ from stable_baselines3.common.results_plotter import load_results, ts2xy
 from stable_baselines3.common.monitor import Monitor
 import pandas as pd
 from stable_baselines3 import PPO, DQN, A2C, SAC
-from collections import defaultdict
+from custom_env_wrapper import CustomRewardWrapper
 import gymnasium as gym
 
 
@@ -385,7 +384,6 @@ def create_training_env(env_id: str, log_dir: str, reward_config: Optional[dict]
 
     Applies BlackjackObservationWrapper to convert tuple observations to Box space.
     """
-    from custom_env_wrapper import CustomRewardWrapper
 
     env = gym.make(env_id)
     env = Monitor(env, log_dir, allow_early_resets=True)
@@ -419,7 +417,7 @@ def create_eval_env(env_id: str, log_dir: str, reward_config: Optional[dict] = N
 
 def analyze_default_reward(env_id: str = 'Blackjack-v1', episodes: int = 100) -> Dict:
     """
-    Analyze default reward distribution of environment (for report documentation).
+    Analyze default reward distribution of environment.
     """
     env = gym.make(env_id)
     rewards = []

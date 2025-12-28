@@ -1,0 +1,4 @@
+Model,Win Rate (%),Loss Rate (%),Draw Rate (%),Mean Reward,Avg Episode Length,Episodes
+Baseline,38.70,50.80,10.50,-0.1210 ± 0.9383,1.63 ± 0.78,1000
+Custom Reward,40.90,50.70,8.40,-0.0980 ± 0.9520,1.50 ± 0.70,1000
+Extension,42.90,50.00,7.10,-0.0710 ± 0.9612,1.53 ± 0.69,1000
