@@ -4,7 +4,6 @@ Implements reward shaping to incentivize specific behaviors.
 """
 
 import gymnasium as gym
-import numpy as np
 
 
 class CustomRewardWrapper(gym.Wrapper):
