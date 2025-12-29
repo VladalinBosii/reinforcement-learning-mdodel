@@ -1,6 +1,6 @@
 # Core RL libraries
 gymnasium==1.2.2
-stable-baselines3==2.7.1
+stable-baselines3[extra]==2.7.1
 
 # Visualization and logging
 tensorboard==2.20.0

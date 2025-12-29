@@ -72,16 +72,16 @@ pip install -r requirements.txt
 
 ## Running
 ```bash
-python train_baseline.py
+python src\train_baseline.py
 ```
 ```bash
-python train_custom_reward.py
+python src\train_custom_reward.py
 ```
 ```bash
-python train_extension.py
+python src\train_extension.py
 ```
 ```bash
-python evaluate.py
+python src\evaluate.py
 ```
 Time: 60-90 min (CPU)
 
